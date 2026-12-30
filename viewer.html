@@ -1,0 +1,751 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'"
+    />
+    <title>RankLute · Hybrid retrieval</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --paper: #f7f5ee;
+        --ink: #162d2b;
+        --sub: #536763;
+        --rule: #d6dbd3;
+        --pine: #125647;
+        --hit: #287963;
+        --miss: #ebd6c5;
+        --flame: #fe6c47;
+        --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font:
+          15px/1.45 system-ui,
+          sans-serif;
+      }
+      main {
+        width: min(1176px, 92%);
+        margin: auto;
+      }
+      header,
+      .bar,
+      .choices,
+      .legend,
+      footer,
+      .actions,
+      .numbers {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      header,
+      .bar,
+      .numbers,
+      footer {
+        justify-content: space-between;
+      }
+      header {
+        border-bottom: 1px solid var(--rule);
+        padding: 22px 0;
+      }
+      .logo {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        letter-spacing: -1.4px;
+        font-weight: 700;
+        font-size: 27px;
+      }
+      .logo svg {
+        width: 40px;
+      }
+      .mono,
+      .meta,
+      .nums,
+      .result,
+      .axis,
+      code,
+      small,
+      .eyebrow {
+        font: 14px/1.4 var(--mono);
+        font-variant-numeric: tabular-nums;
+      }
+      .meta,
+      .eyebrow {
+        font-size: 13px;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+      }
+      .meta,
+      footer,
+      .note,
+      small {
+        color: var(--sub);
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font:
+          normal clamp(36px, 4.5vw, 56px) / 1.13 Georgia,
+          serif;
+        letter-spacing: -0.052em;
+      }
+      h2 {
+        font-size: 20px;
+        letter-spacing: -0.5px;
+      }
+      h3 {
+        font-size: 15px;
+        font-weight: 650;
+        letter-spacing: -0.2px;
+        overflow-wrap: anywhere;
+      }
+      .title {
+        margin: 34px 0 24px;
+      }
+      .title p {
+        margin-top: 7px;
+        color: var(--sub);
+        font-size: 16px;
+      }
+      .hero {
+        background: #153d36;
+        color: var(--paper);
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        border-radius: 14px;
+      }
+      .stat {
+        padding: 24px 30px;
+        min-width: 0;
+      }
+      .stat + .stat {
+        border-left: 1px solid #ffffff38;
+      }
+      .eyebrow {
+        color: #c5d8cc;
+      }
+      .nums {
+        font-size: clamp(34px, 3.5vw, 49px);
+        letter-spacing: -0.05em;
+        line-height: 1.28;
+        margin: 5px 0;
+      }
+      .nums em {
+        font-style: normal;
+        font-size: 0.64em;
+        color: #c1d4cb;
+      }
+      #hits,
+      #best {
+        color: #d8f29b;
+      }
+      .stat p {
+        font-size: 14px;
+        color: #dce6df;
+      }
+      button,
+      input {
+        font: inherit;
+        background: transparent;
+        color: inherit;
+        border: 1px solid #adbeb6;
+        padding: 8px 13px;
+        border-radius: 7px;
+      }
+      button {
+        font-weight: 600;
+        font-size: 14px;
+        cursor: pointer;
+      }
+      button:hover {
+        background: #eaece4;
+      }
+      button:focus-visible,
+      input:focus-visible,
+      summary:focus-visible {
+        outline: 3px solid #ce4f21;
+        outline-offset: 3px;
+      }
+      button[disabled] {
+        opacity: 0.6;
+        cursor: default;
+      }
+      .actions {
+        gap: 8px;
+      }
+      .actions button:first-child {
+        background: var(--pine);
+        color: white;
+        border-color: var(--pine);
+      }
+      .actions button:first-child:hover {
+        background: #1b6c59;
+      }
+      .bar {
+        margin: 29px 0 15px;
+      }
+      .panel {
+        background: #fffefa;
+        border: 1px solid var(--rule);
+        border-radius: 13px;
+        padding: 4px 24px 0;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 25% minmax(0, 1fr) 17%;
+        align-items: center;
+        gap: 24px;
+        min-height: 81px;
+      }
+      .case {
+        border-top: 1px solid #e4e7e0;
+        padding: 15px 0;
+      }
+      .info,
+      .result {
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      small {
+        display: block;
+        font-size: 13px;
+        margin-top: 4px;
+      }
+      .result {
+        text-align: right;
+        font-weight: bold;
+        color: var(--pine);
+      }
+      .result[data-kind="outside"],
+      .result[data-kind="below"],
+      .result[data-kind="missing"] {
+        color: #994c26;
+      }
+      .result small {
+        font-weight: 400;
+      }
+      .axis {
+        display: flex;
+        justify-content: space-between;
+        color: var(--sub);
+        font-size: 12px;
+      }
+      .track {
+        position: relative;
+        padding: 8px 0;
+        cursor: crosshair;
+      }
+      canvas {
+        width: 100%;
+        height: 24px;
+        border-radius: 4px;
+        display: block;
+      }
+      .track:after {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: var(--position);
+        content: "";
+        width: 2px;
+        transform: translateX(-1px);
+        background: #d4451f;
+        box-shadow: 0 0 0 1px #fff9;
+      }
+      input[type="range"] {
+        accent-color: #cc461d;
+        display: block;
+        width: calc(100% + 14px);
+        margin: 6px -7px 0;
+        padding: 0;
+        border: 0;
+        cursor: ew-resize;
+      }
+      #position {
+        width: 83px;
+        font: 14px var(--mono);
+        padding: 6px;
+      }
+      .scale .right {
+        justify-self: end;
+      }
+      .legend {
+        border-top: 1px solid var(--rule);
+        padding: 15px 0;
+        font-size: 13px;
+        color: var(--sub);
+        gap: 18px;
+      }
+      .legend span {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      i {
+        display: inline-block;
+        width: 13px;
+        height: 13px;
+        border-radius: 3px;
+        background: var(--hit);
+      }
+      i.out {
+        background: var(--miss);
+      }
+      i.low {
+        background: repeating-linear-gradient(
+          -45deg,
+          #e8e2d8,
+          #e8e2d8 3px,
+          #ada292 3px,
+          #ada292 4px
+        );
+      }
+      i.miss {
+        background: #c4cbd2;
+      }
+      .choices {
+        gap: 10px;
+        margin: 18px 0;
+        font-size: 14px;
+      }
+      .choices button {
+        padding: 6px 12px;
+        font: 13px var(--mono);
+      }
+      .choices button[aria-pressed="true"] {
+        background: #dfebd8;
+        border-color: #719680;
+      }
+      .choices strong {
+        margin-right: 4px;
+      }
+      details {
+        border-top: 1px solid var(--rule);
+        padding: 17px 0;
+      }
+      summary {
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .note {
+        font-size: 14px;
+        margin: 10px 0;
+      }
+      .snapshot {
+        display: grid;
+        grid-template-columns: 1fr 2fr;
+        gap: 18px;
+        border-top: 1px solid var(--rule);
+        padding: 12px 0;
+        overflow-wrap: anywhere;
+      }
+      footer {
+        border-top: 1px solid var(--rule);
+        padding: 16px 0 28px;
+        font-size: 13px;
+      }
+      @media (max-width: 900px) {
+        .stat {
+          padding: 20px;
+        }
+        .row {
+          gap: 16px;
+          grid-template-columns: 27% 1fr 20%;
+        }
+        .panel {
+          padding: 0 16px;
+        }
+      }
+      @media (max-width: 720px) {
+        .hero {
+          grid-template-columns: 1fr 1fr;
+        }
+        .stat {
+          padding: 14px;
+        }
+        .stat:last-child {
+          border-top: 1px solid #ffffff38;
+          border-left: none;
+          grid-column: span 2;
+        }
+        .stat:last-child .nums {
+          font-size: 25px;
+        }
+        .nums {
+          font-size: 29px;
+        }
+        .row {
+          grid-template-columns: 1fr auto;
+          gap: 7px;
+          padding: 13px 0;
+        }
+        .track,
+        .tune {
+          grid-column: 1/-1;
+          grid-row: 2;
+        }
+        .track {
+          padding: 5px 0;
+        }
+        .scale {
+          position: sticky;
+          top: 0;
+          background: #fffefa;
+          z-index: 2;
+        }
+        canvas {
+          height: 18px;
+        }
+        .legend {
+          gap: 10px;
+        }
+        header {
+          gap: 6px;
+          padding: 13px 0;
+        }
+        .title {
+          margin: 21px 0;
+        }
+        .meta,
+        .eyebrow {
+          font-size: 11px;
+        }
+        .result {
+          max-width: 117px;
+          font-size: 13px;
+        }
+        small {
+          font-size: 12px;
+        }
+        .actions {
+          gap: 6px;
+        }
+        .actions button {
+          font-size: 13px;
+          padding: 8px 10px;
+        }
+      }
+      @media (max-width: 375px) {
+        .stat {
+          padding: 11px;
+        }
+        .nums {
+          font-size: 25px;
+        }
+        .axis {
+          font-size: 11px;
+        }
+        .stat p {
+          font-size: 13px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="logo">
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 40 36"
+            fill="none"
+            stroke="#135247"
+            stroke-width="3"
+          >
+            <path d="M1 7h38M1 18h38M1 29h38" />
+            <g fill="#f7f5ee">
+              <circle cx="26" cy="7" r="5" />
+              <circle cx="11" cy="18" r="5" />
+              <circle cx="21" cy="29" r="5" />
+            </g></svg
+          >RankLute
+        </div>
+        <span class="meta"
+          >Hybrid retrieval &nbsp; / &nbsp; Offline replay</span
+        >
+      </header>
+      <div class="title">
+        <h1>Find the weight that fits.</h1>
+        <p>
+          Move the marker to see which sources stay in the top results across
+          your queries.
+        </p>
+      </div>
+      <section class="hero" aria-label="Weight summary">
+        <div class="stat">
+          <div class="eyebrow">Keyword weight</div>
+          <div class="nums" id="weight"></div>
+          <p id="vector"></p>
+        </div>
+        <div class="stat">
+          <div class="eyebrow">Targets in reach</div>
+          <div class="nums" id="hits" aria-live="polite"></div>
+          <p id="situation"></p>
+        </div>
+        <div class="stat">
+          <div class="eyebrow">Suggested weight</div>
+          <div class="nums" id="best"></div>
+          <p id="why"></p>
+        </div>
+      </section>
+      <div class="bar">
+        <h2>Retrieval map</h2>
+        <div class="actions">
+          <button id="reset"></button><button id="suggest"></button
+          ><button id="download">Save setting ↓</button>
+        </div>
+      </div>
+      <section class="panel" aria-label="Query-by-query dial">
+        <div class="row scale">
+          <h3>Query / target</h3>
+          <div class="tune">
+            <div class="axis">
+              <span>Vector only</span><span>25</span><span>50</span><span>75</span
+              ><span>Term only</span>
+            </div>
+            <input
+              type="range"
+              min="0"
+              max="10000"
+              step="1"
+              id="dial"
+              aria-label="Keyword weight in basis points"
+            />
+          </div>
+          <label class="right"
+            ><input
+              type="number"
+              id="position"
+              min="0"
+              max="10000"
+              step="1"
+              aria-label="Exact keyword weight"
+            />
+            <span class="mono">bp</span></label
+          >
+        </div>
+        <div id="lanes"></div>
+        <div class="legend">
+          <span><i></i>In top k</span
+          ><span><i class="out"></i>Rank too low</span
+          ><span><i class="low"></i>Below threshold</span
+          ><span><i class="miss"></i>Missing from pool</span>
+        </div>
+      </section>
+      <div class="choices">
+        <strong id="caption"></strong>
+        <div class="choices" id="windows" style="margin: 0"></div>
+      </div>
+      <details>
+        <summary id="snapTitle"></summary>
+        <p class="note">
+          Fixed at the original CLI probe. The marker changes target ranks
+          above. Run again with --at to export the ordered IDs at a new weight.
+        </p>
+        <div id="snapshot"></div>
+      </details>
+      <footer>
+        <span>10,001 positions · 1 bp = 0.01% · Ties by chunk ID</span
+        ><span>Fixed candidates only. Recheck on live retrieval.</span>
+      </footer>
+    </main>
+    <script type="application/json" id="report">
+      <!--DATA-->
+    </script>
+    <script>
+      const $ = (s) => document.querySelector(s),
+        data = JSON.parse($("#report").textContent),
+        n = data.cases.length;
+      const pct = (w) => (w / 100).toFixed(2) + "%";
+      const el = (name, text = "", cls = "") => {
+        const e = document.createElement(name);
+        e.textContent = text;
+        e.className = cls;
+        return e;
+      };
+      const labels = {
+        hit: "In top ",
+        outside: "Outside top ",
+        below: "Below floor",
+        missing: "Missing",
+      };
+      const colors = {
+        hit: "#287963",
+        outside: "#ebd6c5",
+        below: "#e8e2d8",
+        missing: "#c4cbd2",
+      };
+      function paint(c, bands) {
+        c.width = 10001;
+        c.height = 30;
+        const ctx = c.getContext("2d");
+        for (const b of bands) {
+          ctx.fillStyle = colors[b.state];
+          ctx.fillRect(b.lo, 0, b.hi - b.lo + 1, 30);
+          if (b.state === "below") {
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(b.lo, 0, b.hi - b.lo + 1, 30);
+            ctx.clip();
+            ctx.strokeStyle = "#a99f8d";
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            for (let x = b.lo; x <= b.hi + 450; x += 140) {
+              ctx.moveTo(x, 0);
+              ctx.lineTo(x - 440, 30);
+            }
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+      }
+      const rows = data.cases.map((l) => {
+        const r = el("div", "", "row case"),
+          left = el("div", "", "info"),
+          right = el("div", "", "result"),
+          t = el("div", "", "track"),
+          c = el("canvas");
+        left.append(el("h3", l.name), el("small", l.target + " · k=" + l.k));
+        t.append(c);
+        c.setAttribute("aria-hidden", "true");
+        paint(c, l.bands);
+        t.onclick = (e) => {
+          const box = c.getBoundingClientRect();
+          show(Math.round((10000 * (e.clientX - box.left)) / box.width));
+        };
+        r.append(left, t, right);
+        $("#lanes").append(r);
+        const sn = el("div", "", "snapshot");
+        sn.append(
+          el("h3", l.name),
+          el("code", l.top_at_probe.join(" → ") || "No eligible chunks"),
+        );
+        $("#snapshot").append(sn);
+        return right;
+      });
+      $("#snapTitle").textContent =
+        "Ordered evidence at " + pct(data.probe) + " keywords";
+      $("#caption").textContent =
+        data.best_hits === 0
+          ? "No target reached. Check candidate pools and thresholds."
+          : "Best intervals · " + data.best_hits + " of " + n;
+      const windowsList = [];
+      function more() {
+        $("#more")?.remove();
+        for (const b of data.best_ranges.slice(
+          windowsList.length,
+          windowsList.length + 16,
+        )) {
+          const button = el(
+            "button",
+            b.lo === b.hi ? pct(b.lo) : pct(b.lo) + " – " + pct(b.hi),
+          );
+          button.onclick = () => show(Math.floor((b.lo + b.hi) / 2));
+          $("#windows").append(button);
+          windowsList.push(button);
+        }
+        if (windowsList.length < data.best_ranges.length) {
+          const m = el("button", "More intervals");
+          m.id = "more";
+          m.onclick = () => {
+            more();
+            show(Number($("#dial").value));
+          };
+          $("#windows").append(m);
+        }
+      }
+      if (data.best_hits) more();
+      function show(w) {
+        w = Math.max(0, Math.min(10000, w));
+        $("#dial").value = $("#position").value = w;
+        $("#dial").setAttribute("aria-valuetext", pct(w) + " keyword weight");
+        document.documentElement.style.setProperty("--position", w / 100 + "%");
+        $("#weight").textContent = pct(w);
+        $("#vector").textContent = pct(10000 - w) + " vector weight";
+        let hits = 0;
+        data.cases.forEach((l, i) => {
+          const b = l.bands.find((b) => w <= b.hi),
+            r = rows[i];
+          r.dataset.kind = b.state;
+          if (b.state === "hit") hits++;
+          r.textContent =
+            labels[b.state] + (["hit", "outside"].includes(b.state) ? l.k : "");
+          let desc =
+            b.rank === null
+              ? "Expand pool"
+              : "Rank " + b.rank + " of " + l.count;
+          if (b.state === "below")
+            desc = "Min " + (l.minimum_micros / 1000000).toString();
+          r.append(el("small", desc));
+        });
+        $("#hits").replaceChildren(
+          document.createTextNode(hits + " "),
+          el("em", "/ " + n),
+        );
+        $("#situation").textContent =
+          hits === n
+            ? "All targets retrieved"
+            : n - hits + " out of reach at this weight";
+        windowsList.forEach((e, i) => {
+          const b = data.best_ranges[i];
+          e.setAttribute("aria-pressed", w >= b.lo && w <= b.hi);
+        });
+      }
+      $("#best").textContent =
+        data.suggested === null ? "None" : pct(data.suggested);
+      $("#why").textContent =
+        data.suggested === null
+          ? "No weight retrieves any target"
+          : data.best_hits < n
+            ? "At most " + data.best_hits + " of " + n + " targets"
+            : "Center of the widest winning interval";
+      $("#reset").textContent = "Probe " + pct(data.probe);
+      $("#reset").onclick = () => show(data.probe);
+      $("#suggest").textContent =
+        data.suggested === null
+          ? "No suggestion"
+          : "Try " + pct(data.suggested);
+      $("#suggest").disabled = data.suggested === null;
+      $("#suggest").onclick = () => show(data.suggested);
+      $("#dial").oninput = (e) => show(Number(e.target.value));
+      $("#position").onchange = (e) =>
+        show(
+          e.target.value !== "" && e.target.validity.valid
+            ? Number(e.target.value)
+            : Number($("#dial").value),
+        );
+      $("#download").onclick = () => {
+        const blob = new Blob(
+          [
+            JSON.stringify(
+              { keywords_similarity_weight: Number($("#dial").value) / 10000 },
+              null,
+              2,
+            ) + "\n",
+          ],
+          { type: "application/json" },
+        );
+        const a = el("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "ranklute-weight.json";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+      };
+      show(data.probe);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,19 @@
+[package]
+name = "ranklute"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Tune hybrid retrieval weights across fixed RAGFlow candidate pools"
+repository = "https://github.com/HENGXINMAO/ranklute"
+
+[[bin]]
+name = "ranklute"
+path = "main.rs"
+
+[[test]]
+name = "command"
+path = "command.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
